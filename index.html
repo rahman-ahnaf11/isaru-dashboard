@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Smart Display</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #182032;
+      --muted: #5c6880;
+      --border: #e2e7f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --busy: #b91c1c;
+      --busy-soft: #fee2e2;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      margin: 0;
+    }
+
+    .sync-pill {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .sync-pill.offline {
+      background: var(--busy-soft);
+      color: var(--busy);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(24, 32, 50, 0.04);
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 0 12px 0;
+      font-weight: 700;
+    }
+
+    .status-banner {
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .status-banner.teaching { background: var(--warn-soft); color: var(--warn); }
+    .status-banner.meeting  { background: var(--busy-soft); color: var(--busy); }
+    .status-banner.lunch    { background: var(--accent-soft); color: var(--accent); }
+    .status-banner.free     { background: var(--ok-soft); color: var(--ok); }
+
+    .status-emoji { font-size: 2.2rem; }
+    .status-main { font-size: 1.5rem; font-weight: 800; line-height: 1.15; }
+    .status-note { font-size: 0.95rem; opacity: 0.9; margin-top: 4px; }
+
+    .countdown-display {
+      font-size: 2.2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      margin: 8px 0;
+    }
+
+    .muted { color: var(--muted); font-size: 0.92rem; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button.action {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.06s ease, background 0.15s ease;
+    }
+
+    button.action:active { transform: scale(0.98); }
+
+    button.action.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.action.kid-big {
+      flex: 1 1 45%;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 1.05rem;
+    }
+
+    button.action.kid-big span.big-icon { font-size: 1.6rem; }
+
+    .picked-box {
+      background: var(--bg);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .picked-emoji { font-size: 2rem; }
+
+    input[type="text"], input[type="time"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 1rem;
+      margin-top: 8px;
+      background: var(--bg);
+    }
+
+    .alert-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Family Dashboard</h1>
+        <span id="syncPill" class="sync-pill">Connecting...</span>
+      </div>
+      <div class="mode-switch">
+        <button id="kidModeBtn" class="mode-btn active" type="button">Kid Tablet</button>
+        <button id="parentModeBtn" class="mode-btn" type="button">Parent Phone</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- 1. PARENT STATUS WIDGET -->
+      <section class="card">
+        <h2 class="card-title">Where I Am Right Now</h2>
+        <div id="statusBanner" class="status-banner free">
+          <div id="statusEmoji" class="status-emoji">💬</div>
+          <div>
+            <div id="statusLabel" class="status-main">Free to Talk</div>
+            <div id="statusNote" class="status-note">Ready whenever you are</div>
+          </div>
+        </div>
+
+        <div id="parentStatusControls" class="hidden">
+          <div class="btn-row">
+            <button class="action" type="button" onclick="setParentStatus('teaching', 'Teaching', '📚')">📚 Teaching</button>
+            <button class="action" type="button" onclick="setParentStatus('meeting', 'In a Meeting', '🎧')">🎧 Meeting</button>
+            <button class="action" type="button" onclick="setParentStatus('lunch', 'Having Lunch', '🥗')">🥗 Lunch</button>
+            <button class="action primary" type="button" onclick="setParentStatus('free', 'Free to Talk', '💬')">💬 Free</button>
+          </div>
+          <input id="statusNoteInput" type="text" placeholder="Optional note (e.g., Back at 5:30 PM)" />
+          <div class="btn-row">
+            <button class="action" type="button" onclick="saveNoteOnly()">Update Note</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. ARRIVAL COUNTDOWN WIDGET -->
+      <section class="card">
+        <h2 class="card-title">Coming Home In</h2>
+        <div id="countdownDisplay" class="countdown-display">No timer set</div>
+        <div id="arrivalSubtext" class="muted">Ask Dad/Mom or check back later</div>
+
+        <div id="parentArrivalControls" class="hidden">
+          <div class="btn-row">
+            <button class="action" type="button" onclick="setArrivalInMinutes(30)">+30 min</button>
+            <button class="action" type="button" onclick="setArrivalInMinutes(60)">+1 hr</button>
+            <button class="action" type="button" onclick="setArrivalInMinutes(120)">+2 hrs</button>
+            <button class="action" type="button" onclick="clearArrival()">Off</button>
+          </div>
+          <input id="arrivalTimeInput" type="time" />
+          <div class="btn-row">
+            <button class="action primary" type="button" onclick="setArrivalFromTimeInput()">Set Arrival Time</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. BOREDOM BUSTER WIDGET -->
+      <section class="card">
+        <h2 class="card-title">I'm Bored Ideas</h2>
+        <div class="btn-row">
+          <button class="action primary" type="button" onclick="pickRandomActivity()">🎲 Spin an Idea</button>
+        </div>
+        <div class="btn-row">
+          <button class="action kid-big" type="button" onclick="chooseActivity('fort', 'Build a Blanket Fort', '🏰')">
+            <span class="big-icon">🏰</span>Fort
+          </button>
+          <button class="action kid-big" type="button" onclick="chooseActivity('draw', 'Draw a Picture', '🎨')">
+            <span class="big-icon">🎨</span>Draw
+          </button>
+          <button class="action kid-big" type="button" onclick="chooseActivity('read', 'Read a Story', '📖')">
+            <span class="big-icon">📖</span>Read
+          </button>
+          <button class="action kid-big" type="button" onclick="chooseActivity('game', 'Play with Grandma', '🎲')">
+            <span class="big-icon">🎲</span>Grandma
+          </button>
+        </div>
+
+        <div class="picked-box">
+          <div id="pickedEmoji" class="picked-emoji">✨</div>
+          <div>
+            <div class="muted">Current Pick</div>
+            <div id="pickedLabel" style="font-weight:700;">Nothing picked yet</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. QUICK CHECK-IN WIDGET -->
+      <section class="card">
+        <h2 class="card-title">Quick Tap</h2>
+        <div id="kidCheckInButtons" class="btn-row">
+          <button class="action kid-big" type="button" onclick="sendCheckIn('miss_you', 'Miss You', '💛')">
+            <span class="big-icon">💛</span>Miss You
+          </button>
+          <button class="action kid-big" type="button" onclick="sendCheckIn('need_help', 'Need Help', '🙋')">
+            <span class="big-icon">🙋</span>Need Help
+          </button>
+          <button class="action kid-big" type="button" onclick="sendCheckIn('good_day', 'Having Fun', '🌟')">
+            <span class="big-icon">🌟</span>Having Fun
+          </button>
+        </div>
+
+        <div id="checkInStatusBox" class="picked-box">
+          <div id="checkInEmoji" class="picked-emoji">💛</div>
+          <div>
+            <div class="muted">Latest Tap</div>
+            <div id="checkInText" style="font-weight:700;">No taps yet</div>
+          </div>
+        </div>
+
+        <div id="parentAckBanner" class="alert-banner hidden">
+          <span id="parentAckText">New tap from tablet</span>
+          <button class="action primary" type="button" onclick="acknowledgeCheckIn()">Seen</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // Replace with your Firebase Realtime Database URL (no trailing slash)
+    const DB_BASE_URL = "https://isaru-smart-display-default-rtdb.asia-southeast1.firebasedatabase.app/";
+    const NODE_PATH = "/familyDisplay";
+
+    const ACTIVITIES = [
+      { id: "fort", label: "Build a Blanket Fort", emoji: "🏰" },
+      { id: "draw", label: "Draw a Picture", emoji: "🎨" },
+      { id: "read", label: "Read a Story", emoji: "📖" },
+      { id: "game", label: "Play with Grandma", emoji: "🎲" },
+      { id: "dance", label: "2-Song Dance Break", emoji: "🎵" },
+      { id: "puzzle", label: "Do a Puzzle", emoji: "🧩" }
+    ];
+
+    const STATUS_META = {
+      teaching: { emoji: "📚", defaultLabel: "Teaching" },
+      meeting:  { emoji: "🎧", defaultLabel: "In a Meeting" },
+      lunch:    { emoji: "🥗", defaultLabel: "Having Lunch" },
+      free:     { emoji: "💬", defaultLabel: "Free to Talk" }
+    };
+
+    let currentState = {
+      parentStatus: { state: "free", label: "Free to Talk", note: "", updatedAt: 0 },
+      arrival: { targetTimestamp: 0, isActive: false },
+      boredActivity: { id: "", label: "", emoji: "", pickedBy: "kid", pickedAt: 0 },
+      kidCheckIn: { type: "", label: "", emoji: "", tappedAt: 0, acknowledgedByParent: true }
+    };
+
+    let mode = localStorage.getItem("dashboardMode") === "parent" ? "parent" : "kid";
+    applyModeUI();
+
+    document.getElementById("kidModeBtn").addEventListener("click", () => setMode("kid"));
+    document.getElementById("parentModeBtn").addEventListener("click", () => setMode("parent"));
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      localStorage.setItem("dashboardMode", nextMode);
+      applyModeUI();
+      renderState(currentState);
+    }
+
+    function applyModeUI() {
+      const isParent = mode === "parent";
+      document.getElementById("kidModeBtn").classList.toggle("active", !isParent);
+      document.getElementById("parentModeBtn").classList.toggle("active", isParent);
+      document.getElementById("parentStatusControls").classList.toggle("hidden", !isParent);
+      document.getElementById("parentArrivalControls").classList.toggle("hidden", !isParent);
+    }
+
+    function setSyncStatus(connected, text) {
+      const pill = document.getElementById("syncPill");
+      pill.textContent = text;
+      pill.classList.toggle("offline", !connected);
+    }
+
+    // --- Firebase Realtime Database REST + SSE Listener ---
+    async function patchSubtree(subPath, payload) {
+      if (DB_BASE_URL.includes("YOUR_FIREBASE_DATABASE_URL")) {
+        setSyncStatus(false, "Set DB URL in code");
+        return;
+      }
+      const url = `${DB_BASE_URL}${NODE_PATH}${subPath}.json`;
+      await fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    function startRealtimeSync() {
+      if (DB_BASE_URL.includes("YOUR_FIREBASE_DATABASE_URL")) {
+        setSyncStatus(false, "Set DB URL in code");
+        renderState(currentState);
+        return;
+      }
+
+      const streamUrl = `${DB_BASE_URL}${NODE_PATH}.json`;
+      const source = new EventSource(streamUrl);
+
+      source.addEventListener("put", (event) => {
+        setSyncStatus(true, "Live Sync");
+        const msg = JSON.parse(event.data);
+        if (msg.path === "/") {
+          currentState = mergeWithDefaults(msg.data);
+        } else {
+          applyPatchAtPath(currentState, msg.path, msg.data);
+        }
+        renderState(currentState);
+      });
+
+      source.addEventListener("patch", (event) => {
+        setSyncStatus(true, "Live Sync");
+        const msg = JSON.parse(event.data);
+        applyPatchAtPath(currentState, msg.path, msg.data);
+        renderState(currentState);
+      });
+
+      source.onerror = () => {
+        setSyncStatus(false, "Reconnecting...");
+      };
+    }
+
+    function mergeWithDefaults(raw) {
+      if (!raw || typeof raw !== "object") return currentState;
+      return {
+        parentStatus: { ...currentState.parentStatus, ...(raw.parentStatus || {}) },
+        arrival: { ...currentState.arrival, ...(raw.arrival || {}) },
+        boredActivity: { ...currentState.boredActivity, ...(raw.boredActivity || {}) },
+        kidCheckIn: { ...currentState.kidCheckIn, ...(raw.kidCheckIn || {}) }
+      };
+    }
+
+    function applyPatchAtPath(root, path, value) {
+      if (!path || path === "/") {
+        Object.assign(root, mergeWithDefaults(value));
+        return;
+      }
+      const parts = path.split("/").filter(Boolean);
+      let target = root;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!target[parts[i]] || typeof target[parts[i]] !== "object") {
+          target[parts[i]] = {};
+        }
+        target = target[parts[i]];
+      }
+      const lastKey = parts[parts.length - 1];
+      if (value && typeof value === "object" && !Array.isArray(value) && target[lastKey] && typeof target[lastKey] === "object") {
+        target[lastKey] = { ...target[lastKey], ...value };
+      } else {
+        target[lastKey] = value;
+      }
+    }
+
+    // --- Actions ---
+    function setParentStatus(stateKey, label, emoji) {
+      const note = document.getElementById("statusNoteInput").value.trim();
+      patchSubtree("/parentStatus", {
+        state: stateKey,
+        label,
+        note,
+        updatedAt: Date.now()
+      });
+    }
+
+    function saveNoteOnly() {
+      const note = document.getElementById("statusNoteInput").value.trim();
+      patchSubtree("/parentStatus", {
+        note,
+        updatedAt: Date.now()
+      });
+    }
+
+    function setArrivalInMinutes(mins) {
+      patchSubtree("/arrival", {
+        targetTimestamp: Date.now() + mins * 60 * 1000,
+        isActive: true
+      });
+    }
+
+    function setArrivalFromTimeInput() {
+      const timeVal = document.getElementById("arrivalTimeInput").value;
+      if (!timeVal) return;
+      const [hh, mm] = timeVal.split(":").map(Number);
+      const now = new Date();
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+      if (target.getTime() <= now.getTime()) {
+        target.setDate(target.getDate() + 1);
+      }
+      patchSubtree("/arrival", {
+        targetTimestamp: target.getTime(),
+        isActive: true
+      });
+    }
+
+    function clearArrival() {
+      patchSubtree("/arrival", {
+        targetTimestamp: 0,
+        isActive: false
+      });
+    }
+
+    function chooseActivity(id, label, emoji) {
+      patchSubtree("/boredActivity", {
+        id,
+        label,
+        emoji,
+        pickedBy: mode,
+        pickedAt: Date.now()
+      });
+    }
+
+    function pickRandomActivity() {
+      const currentId = currentState.boredActivity?.id;
+      const pool = ACTIVITIES.filter(a => a.id !== currentId);
+      const item = pool[Math.floor(Math.random() * pool.length)] || ACTIVITIES[0];
+      chooseActivity(item.id, item.label, item.emoji);
+    }
+
+    function sendCheckIn(type, label, emoji) {
+      patchSubtree("/kidCheckIn", {
+        type,
+        label,
+        emoji,
+        tappedAt: Date.now(),
+        acknowledgedByParent: false
+      });
+    }
+
+    function acknowledgeCheckIn() {
+      patchSubtree("/kidCheckIn", {
+        acknowledgedByParent: true
+      });
+    }
+
+    // --- Rendering ---
+    function renderState(state) {
+      const st = state.parentStatus || {};
+      const stKey = STATUS_META[st.state] ? st.state : "free";
+      const meta = STATUS_META[stKey];
+
+      const banner = document.getElementById("statusBanner");
+      banner.className = `status-banner ${stKey}`;
+      document.getElementById("statusEmoji").textContent = meta.emoji;
+      document.getElementById("statusLabel").textContent = st.label || meta.defaultLabel;
+      document.getElementById("statusNote").textContent = st.note || "No extra note right now";
+
+      const noteInput = document.getElementById("statusNoteInput");
+      if (document.activeElement !== noteInput && typeof st.note === "string") {
+        noteInput.value = st.note;
+      }
+
+      const act = state.boredActivity || {};
+      document.getElementById("pickedEmoji").textContent = act.emoji || "✨";
+      document.getElementById("pickedLabel").textContent = act.label || "Nothing picked yet";
+
+      const ci = state.kidCheckIn || {};
+      document.getElementById("checkInEmoji").textContent = ci.emoji || "💛";
+      if (ci.tappedAt) {
+        const timeStr = new Date(ci.tappedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        document.getElementById("checkInText").textContent = `${ci.label} (${timeStr})`;
+      } else {
+        document.getElementById("checkInText").textContent = "No taps yet";
+      }
+
+      const ackBanner = document.getElementById("parentAckBanner");
+      const showUnseen = mode === "parent" && ci.tappedAt && ci.acknowledgedByParent === false;
+      ackBanner.classList.toggle("hidden", !showUnseen);
+      if (showUnseen) {
+        document.getElementById("parentAckText").textContent = `${ci.emoji} Tablet tapped: "${ci.label}"`;
+      }
+
+      renderCountdown();
+    }
+
+    function renderCountdown() {
+      const arr = currentState.arrival || {};
+      const display = document.getElementById("countdownDisplay");
+      const sub = document.getElementById("arrivalSubtext");
+
+      if (!arr.isActive || !arr.targetTimestamp) {
+        display.textContent = "No timer set";
+        sub.textContent = "Countdown is off";
+        return;
+      }
+
+      const diffMs = arr.targetTimestamp - Date.now();
+      const targetDate = new Date(arr.targetTimestamp);
+      const clockStr = targetDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      if (diffMs <= 0) {
+        display.textContent = "Almost home!";
+        sub.textContent = `Target time was ${clockStr}`;
+        return;
+      }
+
+      const totalMins = Math.ceil(diffMs / 60000);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+
+      display.textContent = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+      sub.textContent = `Arriving around ${clockStr}`;
+    }
+
+    setInterval(renderCountdown, 1000);
+    startRealtimeSync();
+    renderState(currentState);
+  </script>
+</body>
+</html>
